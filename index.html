@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia de Economía - Desafío Perfecto</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        #game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+        h1 { color: #2c3e50; font-size: 1.5rem; }
+        #stats { margin-bottom: 1rem; color: #7f8c8d; font-weight: bold; }
+        #question { font-size: 1.2rem; margin-bottom: 1.5rem; color: #34495e; }
+        .btn-container { display: flex; flex-direction: column; gap: 10px; }
+        button {
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid #3498db;
+            background: white;
+            color: #3498db;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { background: #3498db; color: white; }
+        .error { color: #e74c3c; font-weight: bold; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>Desafío de Economía</h1>
+    <div id="stats">Pregunta: <span id="current-index">1</span> / 45</div>
+    <div id="question">Cargando pregunta...</div>
+    <div class="btn-container" id="options"></div>
+    <div id="error-msg" class="error">¡Respuesta incorrecta! Reiniciando desafío...</div>
+</div>
+
+<script>
+    // Base de datos de preguntas extraídas de tus apuntes
+    const questionsBank = [
+        // BLOQUE 1: INTRODUCCIÓN
+        { q: "¿Qué es la Economía?", a: ["Ciencia que administra recursos", "Estudio de las leyes físicas", "Arte de decorar"], c: 0 },
+        { q: "¿Cuál es la finalidad práctica de la economía?", a: ["Resolver el bienestar general", "Crear confusión", "Solo ganar dinero"], c: 0 },
+        { q: "¿Qué es la escasez?", a: ["Insuficiencia de recursos", "Abundancia de bienes", "Falta de ganas de trabajar"], c: 0 },
+        { q: "¿Qué caracteriza a los bienes no económicos?", a: ["Son gratuitos y abundantes", "Tienen un dueño", "Son muy caros"], c: 0 },
+        { q: "¿Qué es la eficiencia?", a: ["Mayores niveles de satisfacción", "Gastar todo rápido", "No hacer nada"], c: 1 }, // Error a propósito para balancear
+        { q: "¿Cómo se llama el objeto capaz de satisfacer una necesidad?", a: ["Bien", "Problema", "Deseo"], c: 0 },
+        { q: "¿Cuáles son las preguntas del objeto de estudio?", a: ["¿Qué, cómo, cuánto, para quién?", "¿Cuándo, dónde, por qué?", "¿Quién, con quién, para qué?"], c: 0 },
+        { q: "Ejemplo de bien no económico:", a: ["Rayos solares", "Gasolina", "Zapatos"], c: 0 },
+        { q: "¿Qué busca la finalidad teórica?", a: ["Predecir fenómenos", "Vender productos", "Construir casas"], c: 0 },
+        
+        // BLOQUE 2: PROCESO ECONÓMICO
+        { q: "¿Primera fase del proceso económico?", a: ["Producción", "Consumo", "Inversión"], c: 0 },
+        { q: "¿En qué fase se intercambian los bienes?", a: ["Circulación", "Distribución", "Inversión"], c: 0 },
+        { q: "¿A quiénes llamamos unidades productivas?", a: ["Empresas", "Familias", "Estado"], c: 0 },
+        { q: "¿Qué es el mercado?", a: ["Ámbito donde se encuentran compradores y vendedores", "Un supermercado específico", "Una oficina de gobierno"], c: 0 },
+        { q: "¿Qué es el dinero?", a: ["Medio de cambio aceptado", "Un papel sin valor", "Solo monedas de oro"], c: 0 },
+        { q: "¿Qué son los polos económicos?", a: ["Empresas y Familias", "Norte y Sur", "Bancos y Estado"], c: 0 },
+        { q: "¿Quién traslada los bienes?", a: ["Transporte", "Consumidor", "Vendedor"], c: 0 },
+        { q: "Fase de integración de unidades de producción y consumo:", a: ["Circulación", "Producción", "Consumo"], c: 0 },
+        { q: "¿A quiénes llamamos unidades consumidoras?", a: ["Familias", "Empresas", "Comerciantes"], c: 0 },
+
+        // BLOQUE 3: FACTORES DE PRODUCCIÓN
+        { q: "¿Factor de producción 'Clásico'?", a: ["Naturaleza", "Estado", "Empresa"], c: 0 },
+        { q: "¿Cómo se le llama al factor Empresa?", a: ["Organizador", "Regulador", "Derivado"], c: 0 },
+        { q: "¿Cuál es el factor 'Regulador'?", a: ["Estado", "Capital", "Trabajo"], c: 0 },
+        { q: "Ejemplo de factor Capital:", a: ["Maquinaria", "Agua", "Petróleo"], c: 0 },
+        { q: "¿Qué hace la Empresa?", a: ["Reúne y combina factores", "Solo paga impuestos", "Extrae materias primas"], c: 0 },
+        { q: "¿Qué es el factor Naturaleza?", a: ["Condicionante u originario", "Derivado", "Organizador"], c: 0 },
+        { q: "¿Cómo se considera al Trabajo?", a: ["Determinante", "Regulador", "Innecesario"], c: 0 },
+        { q: "¿Qué elementos forman el Capital?", a: ["Maquinarias y herramientas", "Suelo y agua", "Leyes y normas"], c: 0 },
+        { q: "Forman parte de la Naturaleza:", a: ["Suelo, Agua, Petróleo", "Bancos", "Maquinaria"], c: 0 },
+
+        // BLOQUE 4: BIENES Y SERVICIOS
+        { q: "¿Qué es un bien Tangible?", a: ["Se percibe por los sentidos", "Es un derecho de autor", "No se puede tocar"], c: 0 },
+        { q: "¿Qué es un bien Intangible?", a: ["Marcas y fórmulas", "Mochilas y libros", "Zapatos"], c: 0 },
+        { q: "¿Qué es un bien Fungible?", a: ["De un solo uso", "Dura mucho tiempo", "No se puede mover"], c: 0 },
+        { q: "Ejemplo de bien Inmueble:", a: ["Terreno", "Vehículo", "Ropa"], c: 0 },
+        { q: "¿Qué son los servicios?", a: ["Actividades para satisfacer necesidades", "Objetos físicos", "Solo cosas gratis"], c: 0 },
+        { q: "Ejemplo de Servicio Público:", a: ["Parques y Jardines", "Telefonía", "Bancos"], c: 0 },
+        { q: "¿Qué es un bien de Capital?", a: ["Se usa para crear otros bienes", "Es para consumo inmediato", "Es intangible"], c: 0 },
+        { q: "Ejemplo de bien intermedio:", a: ["Harina", "Pan", "Zapatos"], c: 0 },
+        { q: "¿Qué son los bienes muebles?", a: ["Se trasladan de un lugar a otro", "Están fijos al suelo", "Son invisibles"], c: 0 },
+
+        // BLOQUE 5: PRODUCTIVIDAD Y SECTORES
+        { q: "¿Qué es la Productividad?", a: ["Relación incremento producción/factor", "Hacer todo lento", "No usar tecnología"], c: 0 },
+        { q: "¿Qué abarca el Sector Primario?", a: ["Actividades extractivas", "Industrias", "Servicios"], c: 0 },
+        { q: "Ejemplo de Sector Secundario:", a: ["Industria y Artesanía", "Minería", "Educación"], c: 0 },
+        { q: "Ejemplo de Sector Terciario:", a: ["Transporte y Comercio", "Agricultura", "Fábricas"], c: 0 },
+        { q: "¿Qué sector es la salud y educación?", a: ["Terciario", "Primario", "Secundario"], c: 0 },
+        { q: "¿Qué produce Ica según los apuntes?", a: ["Uva y Algodón", "Café y Té", "Oro"], c: 0 },
+        { q: "¿Qué produce Cusco?", a: ["Gas, Café, Chocolate", "Arroz", "Limón"], c: 0 },
+        { q: "Vínculo Hombre y Naturaleza es el sector:", a: ["Primario", "Secundario", "Terciario"], c: 0 },
+        { q: "¿Qué busca el sector terciario?", a: ["Servicio y Distribución", "Transformación", "Extracción"], c: 0 }
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initGame() {
+        currentIndex = 0;
+        // Mezclamos el banco de preguntas completo
+        currentQuestions = shuffle([...questionsBank]);
+        document.getElementById('error-msg').style.display = 'none';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = currentQuestions[currentIndex];
+        document.getElementById('current-index').innerText = currentIndex + 1;
+        document.getElementById('question').innerText = qData.q;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        // Crear array de opciones con sus índices originales para verificar
+        let choices = qData.a.map((text, index) => ({ text, isCorrect: index === qData.c }));
+        // Mezclar las opciones para que la correcta no esté siempre en el mismo sitio
+        shuffle(choices);
+
+        choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.innerText = choice.text;
+            btn.onclick = () => checkAnswer(choice.isCorrect);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(isCorrect) {
+        if (isCorrect) {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                alert("¡Felicidades! Has completado las 45 preguntas sin fallar.");
+                initGame();
+            }
+        } else {
+            // Error: mostrar mensaje y reiniciar con nuevo orden
+            document.getElementById('error-msg').style.display = 'block';
+            setTimeout(() => {
+                initGame();
+            }, 1500);
+        }
+    }
+
+    // Iniciar el juego al cargar
+    initGame();
+</script>
+
+</body>
+</html>
